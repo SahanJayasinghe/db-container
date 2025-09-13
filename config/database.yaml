@@ -1,0 +1,20 @@
+# Database Configuration
+database:
+  host: localhost
+  port: 3306
+  name: publishing_db
+  user: root
+  password: rootpassword
+  charset: utf8mb4
+  collation: utf8mb4_unicode_ci
+
+# Migration Settings
+migrations:
+  directory: migrations/
+  table: schema_migrations
+  version_format: "%03d"
+
+# Logging
+logging:
+  level: INFO
+  file: migration.log
