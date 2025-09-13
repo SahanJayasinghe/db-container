@@ -39,7 +39,7 @@ class SecureDBConnection:
         try:
             self.connection = mysql.connector.connect(
                 host=self.config.get('host', 'localhost'),
-                port=self.config.get('port', 3306),
+                port=int(self.config.get('port', 3306)),
                 database=self.config.get('name', 'publishing_db'),
                 user=self.config.get('user', 'app_user'),
                 password=self.config.get('password'),
