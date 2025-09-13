@@ -147,9 +147,9 @@ class DatabaseMigrator:
         
         return True
     
-    def seed(self) -> bool:
+    def seed(self, force: bool = False) -> bool:
         """Seed database with sample data"""
-        print("🌱 Seeding database...")
+        print("🌱 Seeding database with sample data...")
         
         with SecureDBConnection() as db:
             if not db.connection or not db.connection.is_connected():
@@ -159,15 +159,50 @@ class DatabaseMigrator:
             # Check if seed data file exists
             seed_file = Path("sql/seeds/sample_data.sql")
             if not seed_file.exists():
-                print("❌ Seed data file not found: seeds/sample_data.sql")
+                print("❌ Seed data file not found: sql/seeds/sample_data.sql")
                 return False
             
+            # Check if data already exists (unless force is True)
+            if not force:
+                author_count = db.execute_query("SELECT COUNT(*) FROM authors")
+                publisher_count = db.execute_query("SELECT COUNT(*) FROM publishers")
+                book_count = db.execute_query("SELECT COUNT(*) FROM books")
+                
+                if author_count and publisher_count and book_count:
+                    author_count = author_count[0]['COUNT(*)'] if isinstance(author_count, list) else author_count
+                    publisher_count = publisher_count[0]['COUNT(*)'] if isinstance(publisher_count, list) else publisher_count
+                    book_count = book_count[0]['COUNT(*)'] if isinstance(book_count, list) else book_count
+                    
+                    if author_count > 0 or publisher_count > 0 or book_count > 0:
+                        print("⚠️  Database already contains data:")
+                        print(f"   Authors: {author_count}, Publishers: {publisher_count}, Books: {book_count}")
+                        print("   Use --force flag to overwrite existing data")
+                        return False
+            
+            print("📄 Executing seed file...")
             success = db.execute_file(str(seed_file))
+            
             if success:
-                print("✅ Database seeded successfully")
-                return True
+                # Verify seeding was successful
+                author_count = db.execute_query("SELECT COUNT(*) FROM authors")
+                publisher_count = db.execute_query("SELECT COUNT(*) FROM publishers")
+                book_count = db.execute_query("SELECT COUNT(*) FROM books")
+                
+                if author_count and publisher_count and book_count:
+                    author_count = author_count[0]['COUNT(*)'] if isinstance(author_count, list) else author_count
+                    publisher_count = publisher_count[0]['COUNT(*)'] if isinstance(publisher_count, list) else publisher_count
+                    book_count = book_count[0]['COUNT(*)'] if isinstance(book_count, list) else book_count
+                    
+                    print("✅ Database seeded successfully!")
+                    print(f"   📚 Authors: {author_count}")
+                    print(f"   🏢 Publishers: {publisher_count}")
+                    print(f"   📖 Books: {book_count}")
+                    return True
+                else:
+                    print("❌ Failed to verify seeding results")
+                    return False
             else:
-                print("❌ Seeding failed")
+                print("❌ Failed to seed database")
                 return False
     
     def validate(self) -> bool:
@@ -220,7 +255,7 @@ class DatabaseMigrator:
                 print("❌ Schema validation failed")
                 return False
     
-    def reset(self) -> bool:
+    def reset(self, reseed: bool = False) -> bool:
         """Reset database to clean state"""
         print("🔄 Resetting database...")
         
@@ -229,13 +264,48 @@ class DatabaseMigrator:
                 print("❌ Database connection failed")
                 return False
             
-            # Drop all tables
-            tables = ['books', 'publishers', 'authors', 'schema_migrations']
-            for table in tables:
-                db.execute_query(f"DROP TABLE IF EXISTS {table}")
+            # Clear all data from tables (preserving schema)
+            cursor = db.connection.cursor()
             
-            print("✅ Database reset completed")
-            return True
+            try:
+                # Disable foreign key checks temporarily
+                cursor.execute("SET FOREIGN_KEY_CHECKS = 0")
+                
+                # Clear data from tables in reverse order (respecting foreign keys)
+                tables = ['books', 'authors', 'publishers']
+                for table in tables:
+                    cursor.execute(f"DELETE FROM {table}")
+                    cursor.execute(f"ALTER TABLE {table} AUTO_INCREMENT = 1")
+                    print(f"   Cleared table: {table}")
+                
+                # Re-enable foreign key checks
+                cursor.execute("SET FOREIGN_KEY_CHECKS = 1")
+                
+                db.connection.commit()
+                print("✅ Database cleared successfully")
+                
+                # Reseed if requested
+                if reseed:
+                    print("🌱 Reseeding database...")
+                    cursor.close()  # Close cursor before calling seed
+                    success = self.seed(force=True)
+                    if success:
+                        print("✅ Database reset and reseeded successfully")
+                        return True
+                    else:
+                        print("❌ Database reset but reseeding failed")
+                        return False
+                else:
+                    print("💡 Run 'python db-migrate.py seed' to add sample data")
+                    print("💡 Run 'python db-migrate.py reset --reseed' to reset and reseed in one command")
+                    return True
+                    
+            except Exception as e:
+                print(f"❌ Error during reset: {e}")
+                db.connection.rollback()
+                return False
+            finally:
+                cursor.close()
     
     def _get_applied_migrations(self, db: SecureDBConnection) -> List[str]:
         """Get list of applied migrations"""
@@ -343,13 +413,17 @@ Examples:
     add_table_parser.add_argument('--constraints', help='Additional constraints')
     
     # Seed command
-    subparsers.add_parser('seed', help='Seed database with sample data')
+    seed_parser = subparsers.add_parser('seed', help='Seed database with sample data')
+    seed_parser.add_argument('--force', action='store_true', 
+                           help='Force seeding even if data already exists')
     
     # Validate command
     subparsers.add_parser('validate', help='Validate database schema')
     
     # Reset command
-    subparsers.add_parser('reset', help='Reset database to clean state')
+    reset_parser = subparsers.add_parser('reset', help='Reset database to clean state')
+    reset_parser.add_argument('--reseed', action='store_true', 
+                            help='Reseed database after clearing data')
     
     args = parser.parse_args()
     
@@ -371,11 +445,11 @@ Examples:
         elif args.command == 'add-table':
             success = migrator.add_table(args.name, args.columns, args.datatypes, args.constraints or "")
         elif args.command == 'seed':
-            success = migrator.seed()
+            success = migrator.seed(force=args.force)
         elif args.command == 'validate':
             success = migrator.validate()
         elif args.command == 'reset':
-            success = migrator.reset()
+            success = migrator.reset(reseed=args.reseed)
         else:
             print(f"Unknown command: {args.command}")
             return 1

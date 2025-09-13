@@ -73,6 +73,9 @@ class SecureDBConnection:
                 result = cursor.fetchall()
             else:
                 result = cursor.rowcount
+                # Consume any remaining results to avoid "Unread result found" error
+                while cursor.nextset():
+                    pass
             
             cursor.close()
             return result
