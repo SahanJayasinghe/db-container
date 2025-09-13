@@ -17,7 +17,20 @@ sys.path.append(str(Path(__file__).parent / "utils"))
 from db_connection import SecureDBConnection
 
 class DatabaseMigrator:
-    """Main database migration manager"""
+    """
+    Main database migration manager.
+    
+    Provides comprehensive database management capabilities including:
+    - Schema migration tracking and application
+    - Data seeding and validation
+    - Table creation via CLI commands
+    - Database reset and maintenance operations
+    
+    Attributes:
+        config (dict): Database configuration loaded from YAML
+        migrations_dir (Path): Directory containing migration files
+        seeds_dir (Path): Directory containing seed files
+    """
     
     def __init__(self, config_file: str = "config/database.yaml"):
         self.config_file = config_file
@@ -35,7 +48,15 @@ class DatabaseMigrator:
             return {}
     
     def init(self) -> bool:
-        """Initialize migration system"""
+        """
+        Initialize the migration system.
+        
+        Creates the schema_migrations table if it doesn't exist and sets up
+        the migration tracking system.
+        
+        Returns:
+            bool: True if initialization successful, False otherwise
+        """
         print("🔄 Initializing migration system...")
         
         with SecureDBConnection() as db:
@@ -56,7 +77,16 @@ class DatabaseMigrator:
                 return True
     
     def migrate(self) -> bool:
-        """Apply all pending migrations"""
+        """
+        Apply all pending migrations.
+        
+        Scans the migrations directory for unapplied migration files and
+        executes them in order. Records successful migrations in the
+        schema_migrations table.
+        
+        Returns:
+            bool: True if all migrations applied successfully, False otherwise
+        """
         print("🔄 Applying migrations...")
         
         with SecureDBConnection() as db:
