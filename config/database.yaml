@@ -10,7 +10,7 @@ database:
 
 # Migration Settings
 migrations:
-  directory: migrations/
+  directory: sql/migrations/
   table: schema_migrations
   version_format: "%03d"
 

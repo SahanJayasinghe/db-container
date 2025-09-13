@@ -16,8 +16,8 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./migrations:/docker-entrypoint-initdb.d/migrations
-      - ./seeds:/docker-entrypoint-initdb.d/seeds
+      - ./sql/migrations:/docker-entrypoint-initdb.d/migrations
+      - ./sql/seeds:/docker-entrypoint-initdb.d/seeds
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
       timeout: 20s
@@ -42,8 +42,8 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
     volumes:
-      - ./migrations:/app/migrations
-      - ./seeds:/app/seeds
+      - ./sql/migrations:/app/sql/migrations
+      - ./sql/seeds:/app/sql/seeds
       - ./config:/app/config
     networks:
       - publishing_network

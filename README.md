@@ -45,20 +45,36 @@ This project demonstrates a containerized database solution with:
 ```
 /database-container-sample/
 ├── docker-compose.yml              # Main orchestration
-├── db-migrate.py                  # Custom CLI migration tool
-├── config/
-│   └── database.yaml              # Database configuration
-├── migrations/
-│   ├── 001_create_schema.sql     # Initial schema
-│   ├── 002_seed_data.sql         # Sample data
-│   └── 003_add_genre_table.sql   # Migration example
-├── seeds/
-│   └── sample_data.sql           # Seed data files
-├── requirements.txt              # Python dependencies
-└── Docs/
-    ├── ProblemDefinition.md     # Original requirements
-    ├── FeasibilityStudy.md     # Analysis and recommendations
-    └── ImplementationPlan.md   # Implementation roadmap
+├── Dockerfile                      # Migration service container
+├── requirements.txt                # Python dependencies
+├── .env.example                   # Environment template
+├── README.md                      # Project documentation
+│
+├── python/                        # Python application code
+│   ├── __init__.py
+│   ├── db_migrate.py              # Main CLI tool
+│   ├── utils/
+│   │   ├── __init__.py
+│   │   └── db_connection.py       # Database connection utility
+│   └── scripts/
+│       ├── __init__.py
+│       ├── setup_environment.py   # Environment setup
+│       └── secure_migrate.py      # Secure migration runner
+│
+├── sql/                           # SQL files and migrations
+│   ├── migrations/
+│   │   ├── 001_create_schema.sql
+│   │   └── 002_add_genre_table.sql
+│   └── seeds/
+│       └── sample_data.sql        # (to be created)
+│
+├── config/                        # Configuration files
+│   └── database.yaml
+│
+└── Docs/                          # Documentation
+    ├── ProblemDefinition.md
+    ├── FeasibilityStudy.md
+    └── ImplementationPlan.md
 ```
 
 ## CLI Commands

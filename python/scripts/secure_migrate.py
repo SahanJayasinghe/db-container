@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 
 # Add utils to path
-sys.path.append(str(Path(__file__).parent / "utils"))
+sys.path.append(str(Path(__file__).parent.parent / "utils"))
 
 from db_connection import SecureDBConnection
 
