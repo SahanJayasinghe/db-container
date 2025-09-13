@@ -120,7 +120,7 @@ class DatabaseMigrator:
     
     def add_table(self, name: str, columns: str, datatypes: str, constraints: str = "") -> bool:
         """Add a new table via migration"""
-        print(f"🔄 Creating table '{name}'...")
+        print(f"Creating table '{name}'...")
         
         # Parse columns and datatypes
         column_list = [col.strip() for col in columns.split(',')]
@@ -149,7 +149,7 @@ class DatabaseMigrator:
     
     def seed(self, force: bool = False) -> bool:
         """Seed database with sample data"""
-        print("🌱 Seeding database with sample data...")
+        print("Seeding database with sample data...")
         
         with SecureDBConnection() as db:
             if not db.connection or not db.connection.is_connected():
@@ -207,7 +207,7 @@ class DatabaseMigrator:
     
     def validate(self) -> bool:
         """Validate database schema"""
-        print("🔍 Validating database schema...")
+        print("Validating database schema...")
         
         with SecureDBConnection() as db:
             if not db.connection or not db.connection.is_connected():
@@ -215,9 +215,16 @@ class DatabaseMigrator:
                 return False
             
             # Check required tables
-            required_tables = ['authors', 'books', 'publishers']
+            required_tables = ['authors', 'books', 'publishers', 'schema_migrations']
             result = db.execute_query("SHOW TABLES")
-            existing_tables = [table['Tables_in_publishing_db'] for table in result] if result else []
+            if result:
+                # Handle both dictionary and tuple results
+                if isinstance(result[0], dict):
+                    existing_tables = [table['Tables_in_publishing_db'] for table in result]
+                else:
+                    existing_tables = [table[0] for table in result]
+            else:
+                existing_tables = []
             
             print("📋 Table Validation:")
             all_valid = True
@@ -227,6 +234,15 @@ class DatabaseMigrator:
                 else:
                     print(f"  ❌ {table} - Missing")
                     all_valid = False
+            
+            # Check optional tables (migrations)
+            optional_tables = ['genre', 'book_genres']
+            print("\n📋 Optional Tables (Migrations):")
+            for table in optional_tables:
+                if table in existing_tables:
+                    print(f"  ✅ {table} (migration applied)")
+                else:
+                    print(f"  ⚠️  {table} (not migrated yet)")
             
             # Check foreign key constraints
             print("\n🔗 Foreign Key Validation:")
@@ -248,16 +264,60 @@ class DatabaseMigrator:
             else:
                 print("  ⚠️  No foreign keys found")
             
+            # Check data integrity
+            print("\n📊 Data Integrity Validation:")
+            
+            # Check for orphaned books (books without valid authors)
+            orphaned_books = db.execute_query("""
+                SELECT COUNT(*) as count FROM books b 
+                LEFT JOIN authors a ON b.author_id = a.id 
+                WHERE a.id IS NULL
+            """)
+            orphaned_count = orphaned_books[0]['count'] if orphaned_books else 0
+            if orphaned_count > 0:
+                print(f"  ❌ Found {orphaned_count} books with invalid author_id")
+                all_valid = False
+            else:
+                print("  ✅ All books have valid authors")
+            
+            # Check for orphaned books (books without valid publishers)
+            orphaned_publishers = db.execute_query("""
+                SELECT COUNT(*) as count FROM books b 
+                LEFT JOIN publishers p ON b.publisher_id = p.id 
+                WHERE p.id IS NULL
+            """)
+            orphaned_pub_count = orphaned_publishers[0]['count'] if orphaned_publishers else 0
+            if orphaned_pub_count > 0:
+                print(f"  ❌ Found {orphaned_pub_count} books with invalid publisher_id")
+                all_valid = False
+            else:
+                print("  ✅ All books have valid publishers")
+            
+            # Check data counts
+            print("\n📈 Data Counts:")
+            tables_to_check = ['authors', 'books', 'publishers']
+            for table in tables_to_check:
+                if table in existing_tables:
+                    count_result = db.execute_query(f"SELECT COUNT(*) as count FROM {table}")
+                    count = count_result[0]['count'] if count_result else 0
+                    print(f"  📚 {table}: {count} records")
+            
+            # Check migration status
+            if 'schema_migrations' in existing_tables:
+                migration_result = db.execute_query("SELECT COUNT(*) as count FROM schema_migrations")
+                migration_count = migration_result[0]['count'] if migration_result else 0
+                print(f"  📝 Applied migrations: {migration_count}")
+            
             if all_valid:
-                print("✅ Schema validation passed")
+                print("\n🎉 Schema validation PASSED - All checks successful!")
                 return True
             else:
-                print("❌ Schema validation failed")
+                print("\n❌ Schema validation FAILED - Issues found!")
                 return False
     
     def reset(self, reseed: bool = False) -> bool:
         """Reset database to clean state"""
-        print("🔄 Resetting database...")
+        print("Resetting database...")
         
         with SecureDBConnection() as db:
             if not db.connection or not db.connection.is_connected():
@@ -460,7 +520,7 @@ Examples:
         print("\n❌ Operation cancelled by user")
         return 1
     except Exception as e:
-        print(f"❌ Error: {e}")
+        print(f"Error: {e}")
         return 1
 
 if __name__ == "__main__":

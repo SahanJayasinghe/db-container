@@ -69,7 +69,7 @@ class SecureDBConnection:
             cursor = self.connection.cursor(dictionary=True)
             cursor.execute(query, params)
             
-            if query.strip().upper().startswith('SELECT'):
+            if query.strip().upper().startswith(('SELECT', 'SHOW', 'DESCRIBE', 'EXPLAIN')):
                 result = cursor.fetchall()
             else:
                 result = cursor.rowcount
