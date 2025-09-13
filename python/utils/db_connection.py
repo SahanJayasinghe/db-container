@@ -94,8 +94,11 @@ class SecureDBConnection:
             statements = [stmt.strip() for stmt in sql_content.split(';') if stmt.strip()]
             
             for statement in statements:
-                if statement:
-                    self.execute_query(statement)
+                if statement and not statement.startswith('--'):
+                    # Remove any trailing semicolons and whitespace
+                    statement = statement.rstrip(';').strip()
+                    if statement:
+                        self.execute_query(statement)
             
             print(f"✓ Successfully executed {file_path}")
             return True
