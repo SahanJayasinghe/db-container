@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: publishing_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: publishing_db
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: app_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./migrations:/docker-entrypoint-initdb.d/migrations
+      - ./seeds:/docker-entrypoint-initdb.d/seeds
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      timeout: 20s
+      retries: 10
+      interval: 10s
+      start_period: 30s
+    networks:
+      - publishing_network
+
+  migration:
+    build: .
+    container_name: db_migrator
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: publishing_db
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+    volumes:
+      - ./migrations:/app/migrations
+      - ./seeds:/app/seeds
+      - ./config:/app/config
+    networks:
+      - publishing_network
+    profiles:
+      - migration
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  publishing_network:
+    driver: bridge
