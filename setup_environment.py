@@ -91,10 +91,11 @@ def main():
     # Create .env file
     if create_env_file():
         print("\n✅ Environment setup completed successfully!")
-        print("\n📋 Next steps:")
-        print("1. Save the generated passwords securely")
-        print("2. Restart Docker containers: docker-compose down && docker-compose up -d")
-        print("3. Test the secure connection: python utils/db_connection.py")
+    print("\n📋 Next steps:")
+    print("1. Save the generated passwords securely")
+    print("2. Restart Docker containers: docker-compose down && docker-compose up -d")
+    print("3. Test the secure connection: python utils/db_connection.py")
+    print("\n📝 Note: Use .env.example as a template for other environments")
     else:
         print("❌ Environment setup failed")
 

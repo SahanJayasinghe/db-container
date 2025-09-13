@@ -64,6 +64,9 @@ logs/
 env.local
 .env.backup
 
+# Keep .env.example as template
+!.env.example
+
 # Security files
 *.key
 *.pem

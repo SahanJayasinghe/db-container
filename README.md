@@ -18,12 +18,17 @@ This project demonstrates a containerized database solution with:
    cd db_container_sample_1
    ```
 
-2. **Start the environment**
+2. **Set up secure environment**
+   ```bash
+   python setup_environment.py
+   ```
+
+3. **Start the environment**
    ```bash
    docker-compose up -d
    ```
 
-3. **Initialize and migrate the database**
+4. **Initialize and migrate the database**
    ```bash
    python db-migrate.py init
    python db-migrate.py migrate
